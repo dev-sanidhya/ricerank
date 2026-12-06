@@ -1,0 +1,12 @@
+const T=require('./mktest.js')(__dirname);const {ctx}=T;
+const l=JSON.parse(ctx.SAMPLE_INPUTS[0]);
+T.near('rice for the digest',ctx.rice(l[0]),3200,1e-9);T.near('rice for routing',ctx.rice(l[1]),1500,1e-9);T.near('rice for dark mode',ctx.rice(l[2]),4000,1e-9);T.near('rice for the builder',ctx.rice(l[3]),337.5,1e-9);
+T.eq('valid',ctx.validate(l),'');T.truthy('missing field',ctx.validate([{reach:1}]).indexOf('Feature 1 needs')===0);T.truthy('zero effort',ctx.validate([{reach:1,impact:1,confidence:50,effort:0}]).indexOf('above zero')>-1);T.truthy('confidence over 100',ctx.validate([{reach:1,impact:1,confidence:150,effort:1}]).indexOf('up to 100')>-1);
+const r=ctx.rank(l,10);T.eq('ranking',r.rows.map(x=>x.name),['Dark mode','Slack summary digest','Ticket auto-routing','Custom agent builder']);T.eq('what fits in ten person-months',r.rows.map(x=>x.fits),[true,true,true,false]);T.eq('capacity used',r.used,9);
+T.eq('no capacity means no fit column',ctx.rank(l,0).rows[0].fits,null);
+T.eq('a later small item can still fit',ctx.rank([{name:'a',reach:10,impact:1,confidence:100,effort:9},{name:'b',reach:1,impact:1,confidence:100,effort:1}],10).rows.map(x=>x.fits),[true,true]);
+T.eq('ties break by name',ctx.rank([{name:'b',reach:1,impact:1,confidence:100,effort:1},{name:'a',reach:1,impact:1,confidence:100,effort:1}],0).rows[0].name,'a');
+const out=ctx.run(ctx.SAMPLE_INPUTS);T.eq('four stats',out.stats.length,4);T.eq('top feature',out.stats[1][1],'Dark mode');T.eq('capacity used shown',out.stats[3][1],'9 of 10');T.eq('table has a fit column',out.table.head.length,5);T.eq('low confidence flagged',out.items.filter(i=>i.title.indexOf('low confidence')>-1).map(i=>i.title.split(':')[0]),['Ticket auto-routing']);T.eq('big bet flagged',out.items.filter(i=>i.title.indexOf('big bet')>-1).map(i=>i.title.split(':')[0]),['Custom agent builder']);T.truthy('plan line',out.items[out.items.length-1].text.indexOf('Left out: Custom agent builder')>-1);
+T.eq('without capacity there is no plan item',ctx.run([ctx.SAMPLE_INPUTS[0],'']).items.some(i=>i.title.indexOf('Plan for')===0),false);T.eq('without capacity there is no fit column',ctx.run([ctx.SAMPLE_INPUTS[0],'']).table.head.length,4);
+T.truthy('bad json',ctx.run(['{x','']).error.indexOf('valid JSON')>-1);T.truthy('empty',ctx.run(['[]','']).error.indexOf('non-empty')>-1);
+T.done();
